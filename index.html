@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Games</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Cairo:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07050d;--panel:#130d22;--line:#2d1f4d;--p:#a855f7;--p2:#7c3aed;--tx:#f3eefc;--mute:#9d8fbd;--bad:#f43f5e;--ok:#34d399}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(circle at 50% -10%,#2a1050,var(--bg) 55%) fixed;color:var(--tx);font-family:'Baloo 2','Cairo',sans-serif;min-height:100vh;padding:16px;font-size:17px}
+[dir=rtl] body,[dir=rtl] button,[dir=rtl] input{font-family:'Cairo','Baloo 2',sans-serif}
+.wrap{max-width:900px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:18px}
+h1{font-size:1.8rem;font-weight:800;cursor:pointer}
+h2{font-size:1.3rem;margin:14px 0 8px}
+button,input{font:inherit;color:var(--tx)}
+button{background:var(--p2);border:0;border-radius:12px;padding:9px 16px;cursor:pointer;font-weight:600}
+button:hover{background:var(--p)}
+button.alt{background:transparent;border:1px solid var(--line);color:var(--mute)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+button.bad{background:var(--bad)}button.ok{background:var(--ok);color:#052}
+input,select{background:#0c0716;border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--tx);font:inherit}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.game{text-align:start;padding:22px;border-radius:18px;background:linear-gradient(135deg,#2a1257,#130d22);border:1px solid var(--p2);width:100%}
+.game b{display:block;font-size:1.4rem}.game span{color:var(--mute);font-size:.95rem}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{background:#1d1233;border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 14px;display:inline-flex;gap:6px;align-items:center}
+[dir=rtl] .chip{padding:4px 14px 4px 6px}
+.chip button{padding:0 8px;background:none;color:var(--mute)}
+.big{font-size:1.7rem;font-weight:800;text-align:center;padding:22px 8px;min-height:110px;display:flex;align-items:center;justify-content:center}
+.timer{font-size:3rem;font-weight:800;text-align:center;color:var(--p)}
+.timer.low{color:var(--bad)}
+.score{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);gap:8px}
+.score .pts{font-size:1.4rem;font-weight:800;min-width:40px;text-align:center}
+.rules ol{padding-inline-start:22px;color:var(--mute);line-height:1.7}
+.rules h3{margin:10px 0 4px;color:var(--tx)}
+#wheelBox{text-align:center}
+canvas{max-width:100%;height:auto}
+.pointer{font-size:2rem;color:var(--p);line-height:1}
+.center{text-align:center}
+.hidden{display:none}
+.reveal{min-height:90px;background:#0c0716;border:2px dashed var(--p2);border-radius:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:800;padding:12px;text-align:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1 id="home" tabindex="0"></h1>
+  <button id="langBtn" class="alt"></button>
+</header>
+<div id="room"></div><main id="app"></main>
+</div>
+
+<script>
+const T={
+en:{title:"Mini Games",lang:"العربية",back:"← Menu",
+ g1:"Wrong Answer Only",g1d:"Answer fast, but answer wrong!",
+ g2:"Who Am I?",g2d:"Guess your secret identity.",
+ soon:"More games coming soon",room:"Online room",yname:"Your name",create:"Create room",join:"Join",code_l:"Code",local:"Or play on one device below.",leave:"Leave",mine:"Your character",noserver:"Cannot connect. Run the server (npm start) and open the site from its address.",nf:"Room not found.",taken:"This name is already used in the room.",closed:"The host closed the room.",watch:"The host controls the game",rcode:"Room code",
+ players:"Players",add:"Add player",name:"Player name",none:"Add at least 2 players to start.",
+ wheel:"Spin the wheel",spin:"SPIN",next:"Next player",winner:"Winner",again:"Play again",
+ q:"Question",start:"Start",nextQ:"Next question",plus:"+1 Funny",minus:"-1",
+ rulesT:"Game Rules",howT:"How to Play",
+ r1:["You must answer every question.","Your answer MUST be wrong.","Correct answers are not allowed.","You have only 5 seconds to answer.","You cannot repeat someone else's answer.","No skipping questions.","If you give a correct answer, you're eliminated from that round.","The funniest answer gets 1 bonus point!","Respect everyone and keep it fun."],
+ h1:["The host gathers all players in a voice channel.","The host asks one easy question.","Players take turns answering as quickly as possible.","Everyone must give a completely wrong answer.","If someone answers correctly, repeats an answer, or takes too long, they lose a point.","The host chooses the funniest answer for a bonus point.","Continue until all questions are finished.","The player with the most points wins!"],
+ r2:["Each player gets a secret character.","Other players ask yes/no questions.","The player must guess who they are.","Characters can be famous people, anime, games, or server members (with their agreement)."],
+ cat:"Category",custom:"Custom names (comma separated)",deal:"Deal characters",tap:"Tap to reveal",hide:"Tap to hide",
+ asked:"Questions asked",reset:"Reset",pass:"Pass the phone to",
+ cats:{celeb:"Celebrities",anime:"Anime",game:"Games",custom:"Custom only"},
+ qs:["What color is the sky?","How many days are in a week?","What do cows drink?","What is 2 + 2?","What animal says meow?","What is the capital of France?","How many legs does a spider have?","What do we use to brush our teeth?","What is the opposite of hot?","What color is a banana?","How many fingers on one hand?","What do bees make?","Which planet do we live on?","What is the first letter of the alphabet?","What shape is a football?"]},
+ar:{title:"ألعاب صغيرة",lang:"English",back:"القائمة ←",
+ g1:"إجابة خاطئة فقط",g1d:"جاوب بسرعة، لكن جاوب غلط!",
+ g2:"من أنا؟",g2d:"خمّن هويتك السرية.",
+ soon:"المزيد من الألعاب قريباً",room:"غرفة أونلاين",yname:"اسمك",create:"إنشاء غرفة",join:"انضم",code_l:"الكود",local:"أو العب على جهاز واحد بالأسفل.",leave:"خروج",mine:"شخصيتك",noserver:"تعذر الاتصال. شغّل السيرفر (npm start) وافتح الموقع من عنوانه.",nf:"الغرفة غير موجودة.",taken:"هذا الاسم مستخدم في الغرفة.",closed:"المضيف أغلق الغرفة.",watch:"المضيف يتحكم باللعبة",rcode:"كود الغرفة",
+ players:"اللاعبون",add:"إضافة لاعب",name:"اسم اللاعب",none:"أضف لاعبين اثنين على الأقل للبدء.",
+ wheel:"لف العجلة",spin:"لف",next:"اللاعب التالي",winner:"الفائز",again:"العب مرة أخرى",
+ q:"السؤال",start:"ابدأ",nextQ:"السؤال التالي",plus:"+1 مضحك",minus:"-1",
+ rulesT:"قواعد اللعبة",howT:"طريقة اللعب",
+ r1:["يجب أن تجاوب على كل سؤال.","يجب أن تكون إجابتك خاطئة.","الإجابات الصحيحة ممنوعة.","عندك 5 ثوانٍ فقط للإجابة.","لا يمكنك تكرار إجابة لاعب آخر.","ممنوع تخطي الأسئلة.","إذا أعطيت إجابة صحيحة تُقصى من هذه الجولة.","أطرف إجابة تأخذ نقطة إضافية!","احترم الجميع واجعلها ممتعة."],
+ h1:["المضيف يجمع كل اللاعبين في قناة صوتية.","المضيف يطرح سؤالاً سهلاً.","اللاعبون يجاوبون بالتناوب بأسرع ما يمكن.","على الجميع إعطاء إجابة خاطئة تماماً.","من يجاوب صح أو يكرر إجابة أو يتأخر يخسر نقطة.","المضيف يختار أطرف إجابة لنقطة إضافية.","استمروا حتى تنتهي الأسئلة.","اللاعب صاحب أكبر عدد نقاط يفوز!"],
+ r2:["كل لاعب يأخذ شخصية سرية.","اللاعبون الآخرون يسألون أسئلة بنعم/لا.","على اللاعب أن يخمّن من هو.","الشخصيات: مشاهير، أنمي، ألعاب، أو أعضاء السيرفر (بموافقتهم)."],
+ cat:"الفئة",custom:"أسماء مخصصة (افصل بفاصلة)",deal:"وزّع الشخصيات",tap:"اضغط للكشف",hide:"اضغط للإخفاء",
+ asked:"الأسئلة المطروحة",reset:"إعادة",pass:"مرّر الهاتف إلى",
+ cats:{celeb:"مشاهير",anime:"أنمي",game:"ألعاب",custom:"مخصصة فقط"},
+ qs:["ما لون السماء؟","كم يوماً في الأسبوع؟","ماذا تشرب الأبقار؟","كم يساوي 2 + 2؟","أي حيوان يقول مياو؟","ما عاصمة فرنسا؟","كم رجلاً للعنكبوت؟","ماذا نستخدم لتنظيف الأسنان؟","ما عكس الحار؟","ما لون الموزة؟","كم إصبعاً في اليد الواحدة؟","ماذا يصنع النحل؟","على أي كوكب نعيش؟","ما أول حرف في الأبجدية؟","ما شكل كرة القدم؟"]}
+};
+const CH={
+ celeb:{en:["Cristiano Ronaldo","Lionel Messi","Elon Musk","Taylor Swift","Albert Einstein","Michael Jackson","Shakira","Mr Bean","Cleopatra","Leonardo DiCaprio"],ar:["كريستيانو رونالدو","ليونيل ميسي","إيلون ماسك","تايلور سويفت","ألبرت أينشتاين","مايكل جاكسون","شاكيرا","مستر بين","كليوباترا","ليوناردو دي كابريو"]},
+ anime:{en:["Naruto","Luffy","Goku","Light Yagami","Eren Yeager","Tanjiro","Pikachu","Doraemon","Gojo Satoru","Levi Ackerman"],ar:["ناروتو","لوفي","غوكو","لايت ياغامي","إيرين ييغر","تانجيرو","بيكاتشو","دورايمون","غوجو ساتورو","ليفاي أكرمان"]},
+ game:{en:["Mario","Sonic","Steve (Minecraft)","Kratos","Lara Croft","Link","Pac-Man","Among Us Crewmate","Fortnite Jonesy","Creeper"],ar:["ماريو","سونيك","ستيف (ماين كرافت)","كراتوس","لارا كروفت","لينك","باك مان","طاقم أمونغ أس","جونزي فورتنايت","الكريبر"]}
+};
+let lang=localStorage.getItem('lang')||'en';
+try{}catch(e){}
+const S={players:[],scores:{},view:'home',g1:{i:0,order:[],t:5,timer:null,over:false},g2:{cat:'celeb',custom:'',deal:null,asked:0,shown:null}};
+const $=s=>document.querySelector(s);
+let ws=null,role='local',room='',showMine=false,mine='';S.me='';S.wres='';
+function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
+function sync(){if(role!=='host')return;const g=S.g1,h=S.g2;send({type:'state',s:{view:S.view,players:S.players,scores:S.scores,g1:{i:g.i,order:g.order,t:g.t,started:g.started,over:g.over},g2:{cat:h.cat,asked:h.asked},wres:S.wres,wa:wheelAngle},priv:h.deal||{}})}
+function lobby(){return role!=='local'?'':`<div class="panel"><h2>🌐 ${t().room}</h2><div class="row"><input id="yn" placeholder="${t().yname}" maxlength="20"><button onclick="connect('create')">${t().create}</button></div><div class="row" style="margin-top:10px"><input id="rc" placeholder="${t().code_l}" maxlength="4" size="6" style="text-transform:uppercase"><button onclick="connect('join')">${t().join}</button></div><p style="color:var(--mute);margin-top:8px">${t().local}</p></div>`}
+function connect(kind){
+ const name=$('#yn').value.trim();if(!name)return;
+ const code=kind==='join'?$('#rc').value.trim().toUpperCase():'';
+ const w=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);ws=w;
+ w.onerror=()=>{alert(t().noserver)};
+ w.onopen=()=>send({type:kind,name,code});
+ w.onmessage=e=>{const m=JSON.parse(e.data);
+  if(m.type==='err'){alert(t()[m.msg]);role='local';ws=null;w.close();return}
+  if(m.type==='joined'){role=m.role;room=m.code;S.me=name;render()}
+  if(m.type==='players'){S.players=m.list;m.list.forEach(p=>{if(!(p in S.scores))S.scores[p]=0});render()}
+  if(m.type==='state'&&role==='guest'){const x=m.s;S.view=x.view;S.players=x.players;S.scores=x.scores;S.wres=x.wres;Object.assign(S.g1,x.g1);Object.assign(S.g2,x.g2);mine=m.mine;wheelAngle=x.wa;render()}
+  if(m.type==='closed'){alert(t().closed);leave()}};
+ w.onclose=()=>{if(role!=='local')leave()}}
+function leave(){const w=ws;ws=null;role='local';room='';S.view='home';if(w)w.close();render()}
+const t=()=>T[lang];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function setLang(l){lang=l;try{localStorage.setItem('lang',l)}catch(e){}
+ document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';render()}
+function go(v){clearInterval(S.g1.timer);S.view=v;render()}
+function addPlayer(){const i=$('#pn');const n=i.value.trim();if(!n||S.players.includes(n))return;S.players.push(n);S.scores[n]=0;render()}
+function delPlayer(n){S.players=S.players.filter(p=>p!==n);delete S.scores[n];render()}
+function playersPanel(){if(role!=='local')return `<div class="panel"><h2>${t().players}</h2><div class="row">${S.players.map(p=>`<span class="chip" style="padding:4px 14px">${esc(p)}</span>`).join('')}</div></div>`;
+ return `<div class="panel"><h2>${t().players}</h2><div class="row"><input id="pn" placeholder="${t().name}" maxlength="20" onkeydown="if(event.key==='Enter')addPlayer()"><button onclick="addPlayer()">${t().add}</button></div>
+ <div class="row" style="margin-top:10px">${S.players.map(p=>`<span class="chip">${esc(p)}<button aria-label="remove" onclick="delPlayer('${esc(p).replace(/'/g,"\\'")}')">✕</button></span>`).join('')}</div></div>`}
+function rulesPanel(r,h){
+ return `<div class="panel rules"><h3>${t().rulesT}</h3><ol>${t()[r].map(x=>`<li>${x}</li>`).join('')}</ol>${h?`<h3>${t().howT}</h3><ol>${t()[h].map(x=>`<li>${x}</li>`).join('')}</ol>`:''}</div>`}
+/* Wheel */
+let wheelAngle=0,spinning=false;
+function wheelPanel(){
+ if(S.players.length<2)return '';
+ return `<div class="panel" id="wheelBox"><h2>${t().wheel}</h2><div class="pointer">▼</div><canvas id="wc" width="320" height="320"></canvas>
+ <div class="row" style="justify-content:center;margin-top:10px"><button onclick="spin()">${t().spin}</button></div><div class="big" id="wres" style="min-height:50px;padding:10px">${S.wres}</div></div>`}
+function drawWheel(){
+ const c=$('#wc');if(!c)return;const x=c.getContext('2d'),n=S.players.length,a=2*Math.PI/n,r=155;
+ x.clearRect(0,0,320,320);
+ const cols=['#7c3aed','#a855f7','#4c1d95','#c084fc','#5b21b6','#9333ea'];
+ for(let i=0;i<n;i++){x.beginPath();x.moveTo(160,160);x.arc(160,160,r,wheelAngle+i*a,wheelAngle+(i+1)*a);x.fillStyle=cols[i%cols.length];x.fill();x.strokeStyle='#07050d';x.lineWidth=2;x.stroke();
+  x.save();x.translate(160,160);x.rotate(wheelAngle+i*a+a/2);x.fillStyle='#fff';x.font='bold 16px sans-serif';x.textAlign='right';x.fillText(S.players[i].slice(0,12),r-12,6);x.restore()}
+ x.beginPath();x.arc(160,160,16,0,7);x.fillStyle='#07050d';x.fill()}
+function spin(){
+ if(spinning)return;spinning=true;const n=S.players.length,a=2*Math.PI/n;
+ const target=wheelAngle+Math.PI*2*(5+Math.random()*3);const start=wheelAngle,dur=4000,t0=performance.now();
+ const ease=p=>1-Math.pow(1-p,3);
+ (function f(now){const p=Math.min((now-t0)/dur,1);wheelAngle=start+(target-start)*ease(p);drawWheel();
+  if(p<1)requestAnimationFrame(f);else{spinning=false;
+   const ang=((-Math.PI/2-wheelAngle)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+   const w=S.players[Math.floor(ang/a)%n];S.wres='🎯 '+w;render()}})(t0)}
+/* Views */
+function home(){
+ return `${lobby()}<div class="grid"><button class="game" onclick="go('g1')"><b>🙅 ${t().g1}</b><span>${t().g1d}</span></button>
+ <button class="game" onclick="go('g2')"><b>🕵️ ${t().g2}</b><span>${t().g2d}</span></button></div><p class="center" style="color:var(--mute);margin-top:18px">${t().soon}</p>`}
+function backBtn(){return `<button class="alt" onclick="go('home')">${t().back}</button>`}
+/* Game 1 */
+function g1Start(){const g=S.g1;g.order=[...t().qs.keys()].sort(()=>Math.random()-.5);g.i=0;g.started=true;g.over=false;S.players.forEach(p=>S.scores[p]=0);g1Timer();render()}
+function g1Timer(){const g=S.g1;clearInterval(g.timer);g.t=5;g.timer=setInterval(()=>{g.t--;const e=$('#tm');if(e){e.textContent=Math.max(g.t,0);e.classList.toggle('low',g.t<=2)}if(g.t<=0)clearInterval(g.timer);sync()},1000)}
+function g1Next(){const g=S.g1;g.i++;if(g.i>=g.order.length){g.over=true;clearInterval(g.timer)}else g1Timer();render()}
+function pts(p,d){S.scores[p]+=d;render()}
+function scoreboard(){
+ return `<div class="panel">${S.players.map(p=>`<div class="score"><span>${esc(p)}</span><span class="row"><button class="bad" onclick="pts('${esc(p).replace(/'/g,"\\'")}',-1)">${t().minus}</button><span class="pts">${S.scores[p]}</span><button class="ok" onclick="pts('${esc(p).replace(/'/g,"\\'")}',1)">${t().plus}</button></span></div>`).join('')}</div>`}
+function g1(){
+ const g=S.g1;let h=`${backBtn()}<h2>🙅 ${t().g1}</h2>${rulesPanel('r1','h1')}${playersPanel()}`;
+ if(S.players.length<2)return h+`<p class="center" style="color:var(--mute)">${t().none}</p>`;
+ h+=wheelPanel();
+ if(!g.started)return h+`<div class="center"><button onclick="g1Start()">${t().start}</button></div>`;
+ if(g.over){const m=Math.max(...S.players.map(p=>S.scores[p]));
+  return h+scoreboard()+`<div class="panel center"><h2>🏆 ${t().winner}</h2><div class="big">${S.players.filter(p=>S.scores[p]===m).map(esc).join(' + ')}</div><button onclick="g1Start()">${t().again}</button></div>`}
+ return h+`<div class="panel"><div class="center" style="color:var(--mute)">${t().q} ${g.i+1}/${g.order.length}</div><div class="big">${t().qs[g.order[g.i]]}</div><div class="timer ${g.t<=2?'low':''}" id="tm">${Math.max(g.t,0)}</div><div class="center"><button onclick="g1Timer()" class="alt">⟳ 5s</button> <button onclick="g1Next()">${t().nextQ}</button></div></div>`+scoreboard()}
+/* Game 2 */
+function pool(){const g=S.g2;const c=g.custom.split(',').map(s=>s.trim()).filter(Boolean);return g.cat==='custom'?c:[...CH[g.cat][lang],...c]}
+function g2Deal(){const g=S.g2;const p=pool();if(p.length<S.players.length){alert(lang==='ar'?'عدد الشخصيات أقل من اللاعبين':'Not enough characters for all players');return}
+ const sh=[...p].sort(()=>Math.random()-.5);g.deal={};S.players.forEach((n,i)=>g.deal[n]=sh[i]);g.shown=null;g.asked=0;render()}
+function g2Set(k,v){S.g2[k]=v;if(k==='cat')render()}
+function g2Show(n){S.g2.shown=S.g2.shown===n?null:n;render()}
+function g2Ask(d){S.g2.asked=Math.max(0,S.g2.asked+d);render()}
+function g2(){
+ const g=S.g2;let h=`${backBtn()}<h2>🕵️ ${t().g2}</h2>${rulesPanel('r2')}${playersPanel()}`;
+ if(S.players.length<2)return h+`<p class="center" style="color:var(--mute)">${t().none}</p>`;
+ h+=wheelPanel();
+ if(role==='guest')return h+`<div class="panel"><h2>${t().mine}</h2><div class="reveal" role="button" tabindex="0" onclick="showMine=!showMine;render()">${showMine&&mine?esc(mine):t().tap}</div></div><div class="panel center"><div style="color:var(--mute)">${t().asked}</div><div class="timer">${g.asked}</div></div>`;
+ h+=`<div class="panel"><div class="row"><label>${t().cat}</label><select onchange="g2Set('cat',this.value)">${Object.entries(t().cats).map(([k,v])=>`<option value="${k}" ${g.cat===k?'selected':''}>${v}</option>`).join('')}</select></div>
+ <div class="row" style="margin-top:10px"><input style="flex:1" placeholder="${t().custom}" value="${esc(g.custom)}" onchange="g2Set('custom',this.value)"></div>
+ <div class="center" style="margin-top:12px"><button onclick="g2Deal()">${t().deal}</button></div></div>`;
+ if(g.deal){h+=`<div class="panel">${S.players.filter(p=>g.deal[p]&&(role==='local'||p===S.me)).map(p=>`<div style="margin-bottom:10px"><div style="color:var(--mute)">${esc(p)}</div><div class="reveal" role="button" tabindex="0" onclick="g2Show('${esc(p).replace(/'/g,"\\'")}')">${g.shown===p?esc(g.deal[p]):t().tap}</div></div>`).join('')}</div>
+ <div class="panel center"><div style="color:var(--mute)">${t().asked}</div><div class="timer">${g.asked}</div><button class="alt" onclick="g2Ask(-1)">−</button> <button onclick="g2Ask(1)">+</button></div>`}
+ return h}
+function render(){
+ $('#home').textContent='🎮 '+t().title;$('#langBtn').textContent=t().lang;
+ const keepFocus=document.activeElement&&document.activeElement.id==='pn';
+ $('#app').innerHTML=S.view==='g1'?g1():S.view==='g2'?g2():home();
+ drawWheel();$('#room').innerHTML=role==='local'?'':`<div class="panel center">${t().rcode}: <b style="font-size:2rem;letter-spacing:.25em">${room}</b> <button class="alt" onclick="leave()">${t().leave}</button>${role==='guest'?`<div style="color:var(--mute)">${t().watch}</div>`:''}</div>`;if(role==='guest')document.querySelectorAll('#app button,#app input,#app select').forEach(e=>e.disabled=true);if(keepFocus&&$('#pn'))$('#pn').focus();sync()}
+$('#langBtn').onclick=()=>setLang(lang==='en'?'ar':'en');
+$('#home').onclick=()=>go('home');
+setLang(lang);
+</script>
+</body>
+</html>
