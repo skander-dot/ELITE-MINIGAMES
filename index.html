@@ -44,6 +44,7 @@ canvas{max-width:100%;height:auto}
 .reveal{min-height:90px;background:#0c0716;border:2px dashed var(--p2);border-radius:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:800;padding:12px;text-align:center}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -59,7 +60,7 @@ const T={
 en:{title:"Mini Games",lang:"العربية",back:"← Menu",
  g1:"Wrong Answer Only",g1d:"Answer fast, but answer wrong!",
  g2:"Who Am I?",g2d:"Guess your secret identity.",
- soon:"More games coming soon",room:"Online room",yname:"Your name",create:"Create room",join:"Join",code_l:"Code",local:"Or play on one device below.",leave:"Leave",mine:"Your character",noserver:"Cannot connect. Run the server (npm start) and open the site from its address.",nf:"Room not found.",taken:"This name is already used in the room.",closed:"The host closed the room.",watch:"The host controls the game",rcode:"Room code",
+ soon:"More games coming soon",room:"Online room",yname:"Your name",create:"Create room",join:"Join",code_l:"Code",local:"Or play on one device below.",leave:"Leave",mine:"Your character",noserver:"Cannot connect. Add your Supabase URL and anon key inside index.html.",nf:"Room not found.",taken:"This name is already used in the room.",closed:"The host closed the room.",watch:"The host controls the game",rcode:"Room code",
  players:"Players",add:"Add player",name:"Player name",none:"Add at least 2 players to start.",
  wheel:"Spin the wheel",spin:"SPIN",next:"Next player",winner:"Winner",again:"Play again",
  q:"Question",start:"Start",nextQ:"Next question",plus:"+1 Funny",minus:"-1",
@@ -74,7 +75,7 @@ en:{title:"Mini Games",lang:"العربية",back:"← Menu",
 ar:{title:"ألعاب صغيرة",lang:"English",back:"القائمة ←",
  g1:"إجابة خاطئة فقط",g1d:"جاوب بسرعة، لكن جاوب غلط!",
  g2:"من أنا؟",g2d:"خمّن هويتك السرية.",
- soon:"المزيد من الألعاب قريباً",room:"غرفة أونلاين",yname:"اسمك",create:"إنشاء غرفة",join:"انضم",code_l:"الكود",local:"أو العب على جهاز واحد بالأسفل.",leave:"خروج",mine:"شخصيتك",noserver:"تعذر الاتصال. شغّل السيرفر (npm start) وافتح الموقع من عنوانه.",nf:"الغرفة غير موجودة.",taken:"هذا الاسم مستخدم في الغرفة.",closed:"المضيف أغلق الغرفة.",watch:"المضيف يتحكم باللعبة",rcode:"كود الغرفة",
+ soon:"المزيد من الألعاب قريباً",room:"غرفة أونلاين",yname:"اسمك",create:"إنشاء غرفة",join:"انضم",code_l:"الكود",local:"أو العب على جهاز واحد بالأسفل.",leave:"خروج",mine:"شخصيتك",noserver:"تعذر الاتصال. ضع رابط Supabase والمفتاح داخل ملف index.html.",nf:"الغرفة غير موجودة.",taken:"هذا الاسم مستخدم في الغرفة.",closed:"المضيف أغلق الغرفة.",watch:"المضيف يتحكم باللعبة",rcode:"كود الغرفة",
  players:"اللاعبون",add:"إضافة لاعب",name:"اسم اللاعب",none:"أضف لاعبين اثنين على الأقل للبدء.",
  wheel:"لف العجلة",spin:"لف",next:"اللاعب التالي",winner:"الفائز",again:"العب مرة أخرى",
  q:"السؤال",start:"ابدأ",nextQ:"السؤال التالي",plus:"+1 مضحك",minus:"-1",
@@ -96,24 +97,36 @@ let lang=localStorage.getItem('lang')||'en';
 try{}catch(e){}
 const S={players:[],scores:{},view:'home',g1:{i:0,order:[],t:5,timer:null,over:false},g2:{cat:'celeb',custom:'',deal:null,asked:0,shown:null}};
 const $=s=>document.querySelector(s);
-let ws=null,role='local',room='',showMine=false,mine='';S.me='';S.wres='';
-function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
-function sync(){if(role!=='host')return;const g=S.g1,h=S.g2;send({type:'state',s:{view:S.view,players:S.players,scores:S.scores,g1:{i:g.i,order:g.order,t:g.t,started:g.started,over:g.over},g2:{cat:h.cat,asked:h.asked},wres:S.wres,wa:wheelAngle},priv:h.deal||{}})}
+const SUPABASE_URL='https://japhdoxazzzqvnozuami.supabase.co',SUPABASE_KEY='sb_publishable_GAUVItMz8OsE0ofCNWMrvQ_hoefU-FE';
+let sb=null,ch=null,role='local',room='',showMine=false,mine='';S.me='';S.wres='';
+function sync(){if(role!=='host'||!ch)return;const g=S.g1,h=S.g2;ch.send({type:'broadcast',event:'state',payload:{s:{view:S.view,players:S.players,scores:S.scores,g1:{i:g.i,order:g.order,t:g.t,started:g.started,over:g.over},g2:{cat:h.cat,asked:h.asked},wres:S.wres,wa:wheelAngle},priv:h.deal||{}}})}
 function lobby(){return role!=='local'?'':`<div class="panel"><h2>🌐 ${t().room}</h2><div class="row"><input id="yn" placeholder="${t().yname}" maxlength="20"><button onclick="connect('create')">${t().create}</button></div><div class="row" style="margin-top:10px"><input id="rc" placeholder="${t().code_l}" maxlength="4" size="6" style="text-transform:uppercase"><button onclick="connect('join')">${t().join}</button></div><p style="color:var(--mute);margin-top:8px">${t().local}</p></div>`}
+function newCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ';return Array.from({length:4},()=>a[Math.random()*a.length|0]).join('')}
 function connect(kind){
- const name=$('#yn').value.trim();if(!name)return;
- const code=kind==='join'?$('#rc').value.trim().toUpperCase():'';
- const w=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);ws=w;
- w.onerror=()=>{alert(t().noserver)};
- w.onopen=()=>send({type:kind,name,code});
- w.onmessage=e=>{const m=JSON.parse(e.data);
-  if(m.type==='err'){alert(t()[m.msg]);role='local';ws=null;w.close();return}
-  if(m.type==='joined'){role=m.role;room=m.code;S.me=name;render()}
-  if(m.type==='players'){S.players=m.list;m.list.forEach(p=>{if(!(p in S.scores))S.scores[p]=0});render()}
-  if(m.type==='state'&&role==='guest'){const x=m.s;S.view=x.view;S.players=x.players;S.scores=x.scores;S.wres=x.wres;Object.assign(S.g1,x.g1);Object.assign(S.g2,x.g2);mine=m.mine;wheelAngle=x.wa;render()}
-  if(m.type==='closed'){alert(t().closed);leave()}};
- w.onclose=()=>{if(role!=='local')leave()}}
-function leave(){const w=ws;ws=null;role='local';room='';S.view='home';if(w)w.close();render()}
+ const name=$('#yn').value.trim().slice(0,20);if(!name)return;
+ if(!window.supabase||SUPABASE_URL.startsWith('YOUR')){alert(t().noserver);return}
+ const code=kind==='join'?$('#rc').value.trim().toUpperCase():newCode();if(!code)return;
+ sb=sb||window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ const c=sb.channel('room-'+code,{config:{presence:{key:name},broadcast:{self:false}}});
+ let first=true;
+ const drop=()=>{c.unsubscribe();sb.removeChannel(c)};
+ c.on('presence',{event:'sync'},()=>{
+  const st=c.presenceState(),names=Object.keys(st);
+  const hostN=names.find(n=>st[n].some(m=>m.host));
+  if(first){first=false;
+   if(kind==='join'&&!hostN){alert(t().nf);drop();return}
+   if(names.includes(name)){alert(t().taken);drop();return}
+   if(kind==='create'&&hostN){drop();connect('create');return}
+   ch=c;role=kind==='create'?'host':'guest';room=code;S.me=name;
+   c.track({host:kind==='create',t:Date.now()});return}
+  if(!hostN){if(role==='guest'){alert(t().closed);leave()}return}
+  const rest=names.filter(n=>n!==hostN).sort((a,b)=>st[a][0].t-st[b][0].t);
+  S.players=[hostN,...rest];S.players.forEach(p=>{if(!(p in S.scores))S.scores[p]=0});render()});
+ c.on('broadcast',{event:'state'},({payload})=>{if(role!=='guest')return;const x=payload.s;
+  S.view=x.view;S.players=x.players;S.scores=x.scores;S.wres=x.wres;Object.assign(S.g1,x.g1);Object.assign(S.g2,x.g2);
+  mine=(payload.priv||{})[S.me]||'';wheelAngle=x.wa;render()});
+ c.subscribe()}
+function leave(){if(ch){ch.unsubscribe();sb.removeChannel(ch)}ch=null;role='local';room='';S.view='home';render()}
 const t=()=>T[lang];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function setLang(l){lang=l;try{localStorage.setItem('lang',l)}catch(e){}
@@ -196,3 +209,4 @@ setLang(lang);
 </script>
 </body>
 </html>
+
